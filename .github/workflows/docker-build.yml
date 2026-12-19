@@ -1,4 +1,4 @@
-name: Build and Push Wisecow Image
+name: Build, Push and Deploy Wisecow
 
 on:
   push:
@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   build-and-push:
+    name: Build and Push Docker Image
     runs-on: ubuntu-latest
 
     steps:
@@ -43,3 +44,32 @@ jobs:
           tags: |
             ${{ steps.image.outputs.name }}:latest
             ${{ steps.image.outputs.name }}:${{ github.sha }}
+
+  deploy:
+    name: Deploy to Kubernetes
+    needs: build-and-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+
+    steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull Docker image
+        run: docker pull ghcr.io/vaishnavi-golhar/wisecow:${{ github.sha }}
+
+      - name: Load image into Kind cluster
+        run: kind load docker-image ghcr.io/vaishnavi-golhar/wisecow:${{ github.sha }} --name wisecow
+
+      - name: Update Kubernetes Deployment
+        run: kubectl set image deployment/wisecow wisecow=ghcr.io/vaishnavi-golhar/wisecow:${{ github.sha }}
+
+      - name: Wait for Deployment rollout
+        run: kubectl rollout status deployment/wisecow --timeout=180s
+
+      - name: Verify Kubernetes pods
+        run: kubectl get pods -l app=wisecow
