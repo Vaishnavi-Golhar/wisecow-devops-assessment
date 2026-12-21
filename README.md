@@ -171,18 +171,77 @@ https://github.com/Vaishnavi-Golhar/wisecow-devops-assessment
 
 ## 5. Continuous Deployment
 
-Automatic deployment to Kubernetes is a challenge goal and is not yet implemented.
+Automatic deployment to the local Kubernetes cluster is implemented using a self-hosted GitHub Actions runner.
 
-The current Kubernetes deployment has been tested locally using Kind.
+The deployment workflow performs the following steps:
 
-## 6. Security
+1. Builds and pushes the Docker image to GitHub Container Registry (GHCR).
+2. Runs the deployment job on a self-hosted runner.
+3. Pulls the newly published Docker image using its Git commit SHA.
+4. Loads the image into the local Kind cluster.
+5. Updates the Kubernetes Deployment.
+6. Waits for the rollout and verifies the running pods.
+
+Deployment is triggered automatically when changes are pushed to the main branch.
+
+## 6. Bash Automation Scripts
+
+Two Bash scripts are included for system and application monitoring.
+
+### A. System Health Monitor
+
+File: `scripts/system_health.sh`
+
+Features:
+- Monitors CPU usage.
+- Displays memory usage.
+- Checks disk usage.
+- Displays the top 5 CPU-consuming processes.
+- Generates warnings when CPU, memory, or disk usage exceeds 80%.
+
+Run the script:
+
+```bash
+chmod +x scripts/system_health.sh
+./scripts/system_health.sh
+```
+
+### B. Application Health Checker
+
+File: `scripts/app_health_check.sh`
+
+Features:
+- Checks application or website availability using curl.
+- Displays HTTP response status codes.
+- Reports application status as UP or DOWN.
+- Supports checking different URLs.
+
+Run the script:
+
+```bash
+chmod +x scripts/app_health_check.sh
+./scripts/app_health_check.sh
+```
+
+Check a specific application:
+
+```bash
+./scripts/app_health_check.sh https://github.com
+```
+
+Example tests:
+- Google: UP (HTTP 200)
+- GitHub: UP (HTTP 200)
+- Unavailable local port: DOWN (HTTP 000)
+
+## 7. Security
 
 - TLS communication is configured through NGINX.
 - TLS certificates and private keys are excluded from Git using `.gitignore`.
 - Sensitive TLS files are excluded from the Docker build context using `.dockerignore`.
 - Kubernetes TLS credentials are stored in a Kubernetes Secret.
 
-## 7. Verification
+## 8. Verification
 
 The following components have been tested:
 
@@ -192,6 +251,9 @@ The following components have been tested:
 - Kubernetes Service exposes the application.
 - HTTPS access works through NGINX.
 - GitHub Actions successfully builds and pushes the Docker image.
+- Automatic Kubernetes deployment through a self-hosted GitHub Actions runner.
+- System Health Monitor script tested successfully.
+- Application Health Checker tested with successful and unavailable URLs.
 
 ## Author
 
